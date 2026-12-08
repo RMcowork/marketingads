@@ -15,15 +15,15 @@ const SCENE = 'A double cheeseburger on a glossy amber brioche bun, two seared p
 function makeBrief({ redraw, bad, short, newHead, reviewed }) {
   return {
     language: 'he',
-    angle: 'Friday lunch is burger time in Tel Aviv.',
+    angle: 'Friday lunch is burger time in Mevaseret Zion.',
     copy: {
       headline: reviewed ? 'כותרת מתוקנת' : newHead ? 'כותרת חדשה' : short ? 'דאבל צ׳יזבורגר ליום שישי' : 'דאבל צ׳יזבורגר ליום שישי',
       caption: bad ? 'שני דאבל צ׳יזבורגר ב-₪95 במבשרת ציון, רק השבוע' : short ? 'שני פטיס צרובים וגבינה נמסה. 2 ב-100. בואו.' : 'שני פטיס צרובים, גבינה נמסה, בצל מקורמל ומלפפון חמוץ. 2 ב-100 במבשרת ציון. בואו רעבים ביום שישי.',
       cta: 'יום שישי, מבשרת ציון, מ-12:00',
-      hashtags: ['#MeatLocker', '#המבורגר', '#תלאביב'],
+      hashtags: ['#MeatLocker', '#המבורגר', '#מבשרתציון'],
     },
     image: { scene: SCENE, aspect: 'square', text_in_image: '', avoid: ['faces', 'logos'] },
-    facts_used: ['Double Cheeseburger ₪62'],
+    facts_used: ['Double Cheeseburger ₪62', 'Friday 12:00-16:00'],
     sources: [],
     redraw_image: redraw,
     notes_for_owner: short ? '' : 'הנחתי שהמבצע הוא לסניף מבשרת ציון בלבד.',

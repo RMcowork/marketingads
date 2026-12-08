@@ -47,9 +47,11 @@ export function detectLang(text) {
  * Picks the font for one ad. `font` (a key such as "anton") or AD_FONT forces one when the language has it.
  * Otherwise the seed (the ad's id and picture number) chooses, so each ad gets one font and keeps it.
  */
-export function pickFont(lang, { seed = '', font = process.env.AD_FONT || '' } = {}) {
+export function pickFont(lang, { seed = '', font = '' } = {}) {
   const list = FONTS[lang] ?? FONTS.en;
-  const wanted = String(font).toLowerCase();
+  // The callers pass font as '' when none is forced, so AD_FONT is read here and not as a default parameter
+  // (a default applies only to undefined, which is why AD_FONT used to be ignored).
+  const wanted = String(font || process.env.AD_FONT || '').toLowerCase();
   const forced = wanted && wanted !== 'auto' ? list.find((f) => f.key === wanted) : null;
   if (forced) return forced;
   const n = createHash('sha256').update(String(seed)).digest().readUInt32BE(0);

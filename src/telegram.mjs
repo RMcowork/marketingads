@@ -28,7 +28,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T = {
   help: {
     he: 'שלחו הודעה עם מה לפרסם: מוצר, מבצע, יום וסניף. למשל:\nמודעה ליום שישי: דאבל צ׳יזבורגר, 2 ב-100, מבשרת ציון\n\nאחרי שמגיעה טיוטה, כל הודעה שלכם היא בקשה לשינוי ("קצר יותר"). "תמונה אחרת" מצייר תמונה חדשה. "ok" מאשר וסוגר. "/new" ואחריו טקסט פותח מודעה חדשה.',
-    en: 'Write what to advertise: product, offer, day and branch. For example:\nAd for Friday: Double Cheeseburger, 2 for ₪100, Tel Aviv\n\nOnce a draft arrives, every message you send is a change request ("shorter"). "new picture" draws a new picture. "ok" approves and closes it. "/new" and then text starts another ad.',
+    en: 'Write what to advertise: product, offer, day and branch. For example:\nAd for Friday: Double Cheeseburger, 2 for ₪100, Mevaseret Zion\n\nOnce a draft arrives, every message you send is a change request ("shorter"). "new picture" draws a new picture. "ok" approves and closes it. "/new" and then text starts another ad.',
   },
   working: { he: 'קיבלתי, עובד על זה. זה לוקח בערך דקה.', en: 'Got it. Working on it, about a minute.' },
   updating: { he: 'מעדכן.', en: 'Updating.' },
@@ -38,6 +38,8 @@ const T = {
   textOnly: { he: 'שלחו הודעת טקסט.', en: 'Please send a text message.' },
   failed: { he: 'לא הצלחתי להכין את המודעה: ', en: "I couldn't make the ad: " },
   slow: { he: 'זה לוקח יותר מדי זמן. נסו שוב בעוד רגע.', en: 'This is taking too long. Try again in a moment.' },
+  stillWorking: { he: 'עדיין עובד על זה, זה לוקח יותר מהרגיל. הטיוטה תגיע לכאן.', en: 'Still working on it, this one is taking longer than usual. The draft will arrive here.' },
+  busy: { he: 'עדיין עובד על המודעה. חכו לטיוטה ואז אשרו.', en: 'Still working on this ad. Wait for the draft, then approve it.' },
   note: { he: 'הערה: ', en: 'Note: ' },
   hint: {
     he: 'לשינוי: השיבו עם מה לשנות, למשל "קצר יותר". לתמונה חדשה: "תמונה אחרת". לאישור: ok.',
@@ -109,15 +111,31 @@ async function deliver(chatId, job, imagesBefore) {
   if (!job.replies?.length) await sendText(chatId, say(lang, 'hint'));
 }
 
+const DRAW_MS = 180_000; // the image providers' own timeout (src/image.mjs)
+/**
+ * The longest a job can stay "working" before its own timeouts end it: the writer's turn, and for every review
+ * round the reviewer plus another writer turn, then the picture. Watching for less would drop a slow draft.
+ */
+export function watchLimits() {
+  const rounds = config.reviewEnabled ? 1 + Math.max(0, config.reviewMaxFixes) : 0;
+  const soft = config.adTurnTimeoutMs + DRAW_MS;
+  const hard = config.adTurnTimeoutMs + rounds * config.reviewTimeoutMs + Math.max(0, rounds - 1) * config.adTurnTimeoutMs + DRAW_MS + 60_000;
+  return { soft, hard: Math.max(soft, hard) };
+}
+
 /** Wait for a job to leave "working", then send the result. Runs in the background. */
 async function watch(chatId, jobId, imagesBefore, lang) {
   try {
-    const deadline = Date.now() + config.adTurnTimeoutMs + 180_000;
-    while (Date.now() < deadline) {
+    const { soft, hard } = watchLimits();
+    const start = Date.now();
+    let warned = false;
+    while (Date.now() - start < hard) {
       await sleep(config.telegramWaitPollMs);
       const job = loadJob(jobId);
       if (!job) return;
       if (job.status !== 'working') return await deliver(chatId, job, imagesBefore);
+      // A normal ad is done by now: say it is still on its way (a reviewer fix round can take a few more minutes).
+      if (!warned && Date.now() - start >= soft) { warned = true; await sendText(chatId, say(lang, 'stillWorking')); }
     }
     await sendText(chatId, say(lang, 'slow'));
   } catch (e) {
@@ -148,11 +166,16 @@ async function handle(msg) {
   if (/^\/myid(@\w+)?$/i.test(text)) return void (await sendText(chatId, `Your chat id is ${chatId}. You are allowed to use this bot.`));
   if (/^\/(start|help)(@\w+)?$/i.test(text)) return void (await sendText(chatId, say(lang, 'help')));
 
-  if (STOP.test(text) || OK.test(text)) {
+  const isOk = OK.test(text);
+  // "ok" to a question from the agent is an answer, so it goes to the agent like any other reply (below).
+  if (STOP.test(text) || (isOk && open?.status !== 'needs_input')) {
     if (!open) return void (await sendText(chatId, say(lang, 'nothingOpen')));
-    if (OK.test(text)) approveJob(open.id);
+    // Only a finished draft can be approved: not one still being made, and not a failed one.
+    if (isOk && open.status === 'working') return void (await sendText(chatId, say(lang, 'busy')));
+    const approve = isOk && open.status === 'draft';
+    if (approve) approveJob(open.id);
     if (state.chats[chatId] === open.id) { delete state.chats[chatId]; saveState(); }
-    return void (await sendText(chatId, say(lang, OK.test(text) ? 'saved' : 'closed')));
+    return void (await sendText(chatId, say(lang, approve ? 'saved' : 'closed')));
   }
 
   const forcedNew = /^\/new(@\w+)?(\s|$)/i.exec(text);
@@ -205,6 +228,8 @@ export function startTelegram() {
         }
       } catch (e) {
         warn(`telegram: ${e.message}${e.status === 409 ? ' (is another copy of this service polling the same bot?)' : ''}`);
+        // A refused token will not start working by itself: stop, instead of retrying every minute forever.
+        if (e.status === 401) { warn('telegram: the bot token was refused (revoked or changed?); polling stopped. Check TELEGRAM_BOT_TOKEN and restart.'); return; }
         await sleep(backoff);
         backoff = Math.min(backoff * 2, 60_000);
       }
