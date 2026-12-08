@@ -23,7 +23,7 @@ function makeBrief({ redraw, bad, short, newHead, reviewed }) {
       hashtags: ['#MeatLocker', '#המבורגר', '#מבשרתציון'],
     },
     image: { scene: SCENE, aspect: 'square', text_in_image: '', avoid: ['faces', 'logos'] },
-    facts_used: ['Double Cheeseburger ₪62'],
+    facts_used: ['Double Cheeseburger ₪62', 'Friday 12:00-16:00'],
     sources: [],
     redraw_image: redraw,
     notes_for_owner: short ? '' : 'הנחתי שהמבצע הוא לסניף מבשרת ציון בלבד.',
