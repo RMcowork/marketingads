@@ -11,7 +11,8 @@ const amount = (price) => price.replace(/[^\d.,]/g, '').replace(/[,.]+$/, '');
 const amountsIn = (text) => new Set((String(text).slice(0, 5000).match(PRICE) ?? []).map(amount));
 const ASPECTS = new Set(['square', 'portrait', 'landscape']);
 const HEBREW = /[֐-׿]/;
-const PRICE = /₪\s?\d[\d,.]*|\d[\d,.]*\s?₪|\d[\d,.]*\s?ש["״]?ח|\d[\d,.]*\s?(?:nis|shekels?)/gi;
+// A price in any way the copy may write it: ₪45, 45₪, 45 ש"ח / ש״ח / ש׳׳ח / ש''ח, 45 שקל / שקלים, 45 NIS, 45 shekels, 45 شيكل.
+const PRICE = /₪\s?\d[\d,.]*|\d[\d,.]*\s?₪|\d[\d,.]*\s?ש(?:["״]|׳׳|''|')?ח|\d[\d,.]*\s?(?:שקל(?:ים)?|nis\b|shekels?|شي[كق]ل)/gi;
 
 // Food-law and pork claims. The menu has cheese and meat together, so an ad must never claim or hint at a
 // religious dietary status, and bacon and pork are not on the menu at all. Allowed only when the owner wrote
@@ -82,7 +83,9 @@ export function validateBrief(brief, ctx) {
   const copyText = `${headline} ${caption} ${cta}`;
   const listed = amountsIn(factsUsed.join(' '));
   const fromOwner = amountsIn(ctx.request ?? '');
-  for (const price of new Set((copyText.slice(0, 3000).match(PRICE) ?? []).map((m) => norm(m).replace(/[,.]+$/, '')))) {
+  // Words drawn on the picture are public too, so a price there is checked like one in the copy.
+  const priceText = `${copyText} ${str(image.text_in_image)}`;
+  for (const price of new Set((priceText.slice(0, 3000).match(PRICE) ?? []).map((m) => norm(m).replace(/[,.]+$/, '')))) {
     if (!listed.has(amount(price)) && !fromOwner.has(amount(price))) {
       p.push(`copy states "${price}", which is not in facts_used. Use only prices from <facts> or <request>, and list them in facts_used.`);
     }
