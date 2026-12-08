@@ -43,7 +43,7 @@ export async function brandImage(bytes, { headline = '', hasText = false, seed =
   try {
     const base = sharp(bytes);
     const { width: w, height: h } = await base.metadata();
-    if (!w || !h || w < 256 || h < 256) return { bytes, branded: false }; // the test pictures are 1x1
+    if (!w || !h || w < 256 || h < 256) return { bytes, branded: false, font: null }; // the test pictures are 1x1
     const layers = [];
     const margin = Math.round(w * 0.05);
 

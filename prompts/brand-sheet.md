@@ -46,7 +46,7 @@ Hashtags: #MeatLocker #המבורגר #סמאש
 
 **4. A moment, then the burger** (a timely hook from the research, never invented)
 Headline: משחק בערב? קודם בורגר.
-Post: שני פטיסים צרובים, גבינה נמסה, בצל מקורמל ומלפפון חמוץ. בורגר אחד לפני הצפירה. ₪62, במבשרת ציון.
+Post: שני פטיסים צרובים, גבינה נמסה, בצל מקורמל ומלפפון חמוץ. בורגר אחד לפני שריקת הפתיחה. ₪62, במבשרת ציון.
 Call to action: יום חמישי, מבשרת ציון, עד 24:00
 Hashtags: #MeatLocker #המבורגר #מבשרתציון
 

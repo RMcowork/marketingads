@@ -6,13 +6,13 @@ const results = [];
 const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? `  (${detail})` : ''}`); };
 
 const brandSheet = '## Hashtags\n\nAlways `#MeatLocker`, plus up to five that fit the post.';
-const facts = 'Today: Wednesday 2026-11-11. Time zone: Asia/Jerusalem.\nBranch: Tel Aviv\nProducts and prices: Double Cheeseburger ₪62, Smash Onion Burger ₪54.';
+const facts = 'Today: Wednesday 2026-11-11. Time zone: Asia/Jerusalem.\nBranch: Mevaseret Zion (מבשרת ציון).\nProducts and prices: Double Cheeseburger ₪62, Smash Onion Burger ₪54.';
 const request = 'מודעה ליום שישי: דאבל צ׳יזבורגר, 2 ב-100, מבשרת ציון';
 const ctx = { brandSheet, facts, request };
 const scene = 'A double cheeseburger on a glossy amber brioche bun, two seared patties with melted cheese running down the sides, pickles and caramelised onions peeking out. It sits centred on a pale warm-grey stone counter in front of a mottled grey marble wall. Soft diffused light from the front-left, straight-on at eye level, the burger filling the frame.';
 const good = () => ({
   language: 'he', angle: 'Friday lunch burger.',
-  copy: { headline: 'דאבל צ׳יזבורגר ליום שישי', caption: 'שני פטיס צרובים וגבינה נמסה. 2 ב-100 במבשרת ציון. בואו.', cta: 'יום שישי במבשרת ציון', hashtags: ['#MeatLocker', '#המבורגר', '#תלאביב'] },
+  copy: { headline: 'דאבל צ׳יזבורגר ליום שישי', caption: 'שני פטיס צרובים וגבינה נמסה. 2 ב-100 במבשרת ציון. בואו.', cta: 'יום שישי במבשרת ציון', hashtags: ['#MeatLocker', '#המבורגר', '#מבשרתציון'] },
   image: { scene, aspect: 'square', text_in_image: '', avoid: [] },
   facts_used: ['Double Cheeseburger ₪62'], sources: [], redraw_image: true, notes_for_owner: '',
 });
@@ -30,6 +30,20 @@ check('a price that appears in the request passes', validateBrief(b, { ...ctx, r
 b = good(); b.copy.caption = 'דאבל צ׳יזבורגר ₪62, במבשרת ציון. או ₪62.';
 check('a listed price followed by a comma or full stop is accepted', validateBrief(b, ctx).ok, validateBrief(b, ctx).problems[0]);
 
+// Hebrew writes a price in words too: every way must be caught, not only ₪ and ש"ח.
+for (const written of ['45 שקל', '45 שקלים', '45 ש׳׳ח', "45 ש''ח", '45 ש״ח', '45 ש"ח', '45 NIS', '45 shekels']) {
+  b = good(); b.copy.caption = `דאבל צ׳יזבורגר ב-${written} במבשרת ציון. בואו.`;
+  v = validateBrief(b, ctx);
+  check(`an unlisted price written as "${written}" is rejected`, !v.ok && v.problems.some((p) => p.includes('which is not in facts_used')), v.problems[0]);
+}
+b = good(); b.copy.caption = 'דאבל צ׳יזבורגר ב-62 שקלים במבשרת ציון. בואו.';
+check('a listed price written in words is accepted', validateBrief(b, ctx).ok, validateBrief(b, ctx).problems[0]);
+b = good(); b.image.text_in_image = 'רק ₪45';
+v = validateBrief(b, ctx);
+check('an unlisted price on the picture (text_in_image) is rejected', !v.ok && v.problems.some((p) => p.includes('₪45')), v.problems[0]);
+b = good(); b.image.text_in_image = '₪62';
+check('a listed price on the picture is accepted', validateBrief(b, ctx).ok, validateBrief(b, ctx).problems[0]);
+
 b = good(); b.facts_used = ['Double Cheeseburger ₪69'];
 v = validateBrief(b, ctx);
 check('facts_used not found word for word is rejected', !v.ok && /facts_used contains "Double Cheeseburger ₪69"/.test(v.problems.join(' ')));
@@ -43,11 +57,11 @@ check('Hebrew scene is rejected', /image.scene is in Hebrew/.test(validateBrief(
 b = good(); b.image.scene = 'A burger on a counter.';
 check('scene under 40 words is rejected', /image.scene has 5 words/.test(validateBrief(b, ctx).result));
 
-b = good(); b.copy.hashtags = ['#המבורגר', '#תלאביב', '#שישי'];
+b = good(); b.copy.hashtags = ['#המבורגר', '#מבשרתציון', '#שישי'];
 check('missing required hashtag is rejected', /must include #MeatLocker/.test(validateBrief(b, ctx).result));
 
-b = good(); b.copy.hashtags = ['#המבורגר', 'תלאביב', '#MeatLocker'];
-check('hashtag without # is rejected', /contains "תלאביב"/.test(validateBrief(b, ctx).result));
+b = good(); b.copy.hashtags = ['#המבורגר', 'מבשרתציון', '#MeatLocker'];
+check('hashtag without # is rejected', /contains "מבשרתציון"/.test(validateBrief(b, ctx).result));
 
 b = good(); b.language = 'en';
 check('language mismatch with a Hebrew request is rejected', /owner wrote in Hebrew/.test(validateBrief(b, ctx).result));
@@ -96,7 +110,7 @@ v = validateBrief({}, ctx);
 check('empty brief lists many problems in the rejected format', !v.ok && v.result.startsWith('rejected\n- ') && v.problems.length >= 8, `${v.problems.length} problems`);
 
 const cap = composeCaption(good());
-check('caption joins headline, text, cta and hashtags', cap.startsWith('דאבל צ׳יזבורגר ליום שישי\n\n') && cap.endsWith('#MeatLocker #המבורגר #תלאביב'));
+check('caption joins headline, text, cta and hashtags', cap.startsWith('דאבל צ׳יזבורגר ליום שישי\n\n') && cap.endsWith('#MeatLocker #המבורגר #מבשרתציון'));
 b = good(); b.copy.caption = 'x'.repeat(600); b.copy.hashtags = ['#a'.repeat(1), '#b', '#c', '#dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'];
 check('caption never exceeds 1024 chars', composeCaption(b).length <= 1024, `${composeCaption(b).length}`);
 
