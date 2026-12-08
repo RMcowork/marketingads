@@ -32,7 +32,9 @@ and the service answers it. `src/brief.mjs` is code, not a model, so its verdict
 - 3 to 6 hashtags, including the brand sheet's "Always" hashtag;
 - an English scene of 40 to 120 words;
 - every `facts_used` entry found word for word in the facts or the request;
-- every price in the copy listed in `facts_used`.
+- every price in the copy listed in `facts_used`;
+- every clock time (opening hours such as `12:00` or `9:30`) in the copy or on the picture listed in `facts_used` or
+  written by the owner in the request (`test/hours.mjs`).
 
 Each rejection line names the field and the fix, because the agent reads it as its next prompt.
 

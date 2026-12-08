@@ -19,6 +19,10 @@ const PRICE = /₪\s?\d[\d,.]*|\d[\d,.]*\s?₪|\d[\d,.]*\s?ש["״]?ח|\d[\d,.]*\
 const RELIGIOUS = /כשר(?!ון)|כשרות|הכשר|מהדרין|חלאל|kosher|kashrut|halal|كوشر|حلال/i;
 const PORK = /חזיר|בייקון|\bbacon\b|\bpork\b|\bpigs?\b|\bham\b|خنزير|بيكون/i;
 
+// A clock time such as 12:00, 9:30 or 02:00 (not part of a longer number), and its form for comparing: 09:30.
+const TIME = /(?<![\d:])\d{1,2}:\d{2}(?![\d:])/g;
+const clock = (t) => t.padStart(5, '0');
+
 const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const str = (v) => (typeof v === 'string' ? v : '');
 const words = (s) => norm(s).split(' ').filter(Boolean);
@@ -96,6 +100,16 @@ export function validateBrief(brief, ctx) {
   }
   if (PORK.test(claimText) && !PORK.test(ownerText)) {
     p.push('The copy mentions bacon, pork, a pig or ham. None of them is on the menu in <facts>. Remove it.');
+  }
+
+  // Opening hours are facts too: a wrong time sends people to a closed door. Like prices, every clock time in the
+  // copy or on the picture must be in facts_used or in the owner's own words. "9:00" and "09:00" are the same time.
+  const timesIn = (text) => new Set((String(text).slice(0, 5000).match(TIME) ?? []).map(clock));
+  const listedTimes = new Set([...timesIn(factsUsed.join(' ')), ...timesIn(ctx.request ?? '')]);
+  for (const t of timesIn(`${copyText} ${str(image.text_in_image)}`)) {
+    if (!listedTimes.has(t)) {
+      p.push(`copy states the time "${t}", which is not in facts_used. Use only opening hours from <facts> or <request>, list them in facts_used, and never state hours <facts> does not give.`);
+    }
   }
 
   // image
