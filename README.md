@@ -237,6 +237,28 @@ differently every time. The image prompt asks the model to leave the top and bot
 The brand sheet also has a **shot list** (hero, cheese pull, cross-section, two burgers, in hand, overhead). The agent
 picks one per ad to fit the angle, so a feed of ads does not look like one repeated photo.
 
+## 4d. The real burgers in the picture
+
+With OpenAI, the picture of a burger is drawn from the restaurant's **own photo of that burger**, so it shows the real
+bun, patty and toppings, but in the dark brand style, not on the photo's grey studio background. Which photo goes
+with which burger is listed in `assets/references/references.json`. A burger gets its photo only while it is on the menu
+in `prompts/facts.md`. The client's fourth photo shows a burger with bacon, which is not on the menu, so it is not listed.
+
+**The photos are not in git**, because the repository is public. Put them in by hand:
+
+```bash
+cp ../Clients/MeatLocker/burger1.jpeg assets/references/mushroom-burger.jpg
+cp ../Clients/MeatLocker/burger2.jpeg assets/references/double-cheeseburger.jpg
+cp ../Clients/MeatLocker/burger3.jpeg assets/references/smash-onion-burger.jpg
+```
+
+The start-up log lists the photos it found and warns about missing ones. A burger with no photo is drawn from the
+description, as before. In the cloud there are no photos unless you put them there: copy them onto the volume (for
+example `/app/data/references`) and set `AD_REFERENCE_DIR=/app/data/references`. `AD_REFERENCE_PHOTOS=off` turns
+this off. If OpenAI refuses the photos, the picture is drawn without them and the log says so. The job file
+`data/ads/<id>.json` records the photos each picture used (`references`). Sending a photo adds a little to the cost of a
+picture (it counts as image input). Gemini pictures are still drawn from the description only.
+
 ## 4c. A second model reviews every ad
 
 One model should not be the only judge of its own work. So after the code checks (lengths, prices, facts, bacon,

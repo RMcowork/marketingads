@@ -57,7 +57,7 @@ What they share: the burger is named in the first line, what is on it comes next
 The service turns this section into the brand layer of every image prompt (`prompts/image-brand-layer.txt`).
 
 - The burger is the hero, in the middle of the frame, with empty counter and wall above and below it (the logo and the headline are added there). The shot list below says which angle to use.
-- The four photos in `Clients/MeatLocker/` are for reference only (what the burgers are). The look of the pictures is NOT copied from them.
+- The service sends the real photo of the burger to the image model (the Mushroom Burger, the Double Cheeseburger and the Smash Onion Burger have one), so the picture shows the real burger. Only the burger is taken from the photo. The look of the pictures is NOT copied from it: the photos are on a pale grey studio background, and our pictures follow the style below. In the scene, name the burger by its menu name, so the right photo is used.
 - Background: dark and moody. A matte charcoal-black slate counter, and a smoky wall that falls from near-black into deep oxblood maroon, with a few soft amber bokeh lights far behind. Uncluttered.
 - Lighting: low-key and dramatic. A strong warm rim light from behind-left, a soft fill from the front-right, backlit amber steam. Sharp highlights on the bun glaze, the cheese and the sauce. Deep shadows and a gentle vignette.
 - Colours: charcoal and oxblood base; a glossy golden-amber bun, a dark seared patty, molten yellow-orange cheese. Green and red only from ingredients the burger really has. Cream and tan only as tiny accents.

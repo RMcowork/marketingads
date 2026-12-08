@@ -51,6 +51,10 @@ export const config = {
   imageProvider: process.env.IMAGE_PROVIDER || 'openai', // openai | gemini | mock (tests)
   imageModel: process.env.IMAGE_MODEL || (process.env.IMAGE_PROVIDER === 'gemini' ? 'gemini-nano-banana-2.1' : 'gpt-image-2.6-sunburst'),
   imageQuality: process.env.IMAGE_QUALITY || 'medium',
+  // Real photos of the menu burgers, sent to OpenAI as references (src/image.mjs). AD_REFERENCE_PHOTOS=off draws from
+  // the description only. The list of photos is assets/references/references.json; the photo files live in this folder.
+  referencePhotos: String(process.env.AD_REFERENCE_PHOTOS || 'on').toLowerCase() !== 'off',
+  referenceDir: resolve(ROOT, process.env.AD_REFERENCE_DIR || 'assets/references'),
   // Where the picture providers are reached. Change only for a proxy or a local fake in tests: the key goes with every call.
   openaiApiBase: (process.env.OPENAI_API_BASE || 'https://api.openai.com').replace(/\/+$/, ''),
   geminiApiBase: (process.env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, ''),

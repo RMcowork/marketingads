@@ -120,6 +120,7 @@ const FAKE_LOG = join(WORK, 'fake.jsonl');
 const env = {
   ...process.env, PORT: String(PORT), APP_PASSWORD: PASSWORD, AD_AGENT_DRIVER: 'fake', IMAGE_PROVIDER: 'openai', IMAGE_MODEL: '',
   OPENAI_API_KEY: OPENAI_KEY, OPENAI_API_BASE: FAKE, FAKE_AGENT_LOG: FAKE_LOG, FAKE_AGENT_DELAY_MS: '100',
+  AD_REFERENCE_PHOTOS: 'off', // this test is about the key; the burger photos have their own test (test/references.mjs)
   DATA_DIR: join(WORK, 'data'), TELEGRAM_BOT_TOKEN: '', TELEGRAM: '', NODE_ENV: '',
 };
 const procs = [];

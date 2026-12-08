@@ -54,7 +54,10 @@ adjust the scene.
 - a format layer (aspect, no text unless asked, the avoid list).
 
 The agent writes only the scene, so the style cannot drift from ad to ad. `prompts/image-prompt.md` explains the
-layers. OpenAI is the tested adapter, and the Gemini one is a port. `IMAGE_PROVIDER=mock` returns a 1×1 JPEG for
+layers. With OpenAI, the real photo of the burger the scene names (`assets/references/`, not in git) goes along to the
+edits endpoint, with one more line saying the photo is for the burger only, not its look. The code picks the photo,
+not the agent, so the agent file is unchanged. If OpenAI rejects the photo, the picture is drawn from the plain
+prompt. OpenAI is the tested adapter, and the Gemini one is a port. `IMAGE_PROVIDER=mock` returns a 1×1 JPEG for
 tests.
 
 ### 2.4a The picture key is checked before anything is paid for
@@ -135,6 +138,7 @@ npm test                # test/brief.mjs (the validator, caption and prompt) + t
 npm run test:overlay    # the logo and headline overlay, alone and through the server (free)
 npm run test:telegram   # the bot against a fake Telegram API, a fake agent and a mock image model (free)
 npm run test:imagekey   # the picture-key check against a fake OpenAI and Gemini, alone and through the server (free)
+npm run test:references # the real burger photos sent with a picture, against a fake OpenAI (free)
 npm run test:ad-live    # one REAL ad without the web server (~$0.30); pass a request and an optional reply as arguments
 ```
 
