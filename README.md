@@ -4,7 +4,7 @@
 > (OWASP Top 10:2025) found and fixed, and a checklist of **things only you can do**. The first one: replace the
 > `APP_PASSWORD` with a long random one (`openssl rand -base64 24`). A short password is refused in the cloud.
 
-A course project. You write one line, like "an ad for Friday: Double Cheeseburger, 2 for ₪100, Tel Aviv". You get back a
+A course project. You write one line, like "an ad for Friday: Double Cheeseburger, 2 for ₪100, Mevaseret Zion". You get back a
 finished ad draft:
 - **one timely angle**, found by a research agent on the web;
 - **the copy**: headline, post text, call to action and hashtags, in the brand's voice;
@@ -26,7 +26,7 @@ your browser ◀── picture + copy + the agent's notes and sources
 ```
 
 The agent runs on Anthropic's platform. Your server holds the keys, checks every brief, draws the picture, and keeps
-the drafts. The business is **MeatLocker**, a burger restaurant (logo and photos in `../Clients/MeatLocker/`). Its branch, hours and prices in `prompts/facts.md` are placeholders until the owner supplies the real ones.
+the drafts. The business is **MeatLocker**, a burger restaurant (logo and photos in `../Clients/MeatLocker/`). Its branch (Mevaseret Zion) and opening hours in `prompts/facts.md` come from the owner; the menu prices and ingredients there are placeholders until the owner confirms them.
 
 ## What's inside
 
@@ -284,7 +284,7 @@ in the same chat, and answer a draft in plain words. It uses the same checks and
 | `מודעה ליום שישי: דאבל צ׳יזבורגר, 2 ב-100, מבשרת ציון` | A new ad. About a minute later: the picture with the copy as its caption |
 | `קצר יותר`, `make it about the smash onion burger` | A change to the open ad. Copy-only changes come back as text |
 | `תמונה אחרת` or `new picture` | A new picture for the open ad |
-| `ok` or `👍` | Approves and closes the ad. Nothing is posted anywhere: publishing is the owner's |
+| `ok` or `👍` | Approves and closes a finished draft. Nothing is posted anywhere: publishing is the owner's. While the ad is still being made the bot says so and keeps it open; when the agent has asked a question, `ok` is sent to it as the answer |
 | `stop` | Closes the open ad without approving it |
 | `/new <text>` | Starts another ad while one is open |
 

@@ -1,7 +1,7 @@
 // Live run of the ad pipeline without the web server: a real Managed Agents session
 // (web research on Opus) and a real image from the configured provider. Writes the result
 // under test-output/. Costs well under a dollar. Run from the project root with .env present:
-//   npm run test:ad-live -- "מודעה ליום שישי: חלות, 2 ב-30, פלורנטין"
+//   npm run test:ad-live -- "מודעה ליום חמישי: סמאש אוניון בורגר, מבשרת ציון"
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { existsSync } from 'node:fs';
 
@@ -12,7 +12,7 @@ const driver = await import('../src/agent.mjs');
 const { composeCaption } = await import('../src/brief.mjs');
 const { composePrompt, draw } = await import('../src/image.mjs');
 
-const request = process.argv[2] || 'מודעה ליום שישי: חלות, 2 ב-30, פלורנטין';
+const request = process.argv[2] || 'מודעה ליום חמישי: סמאש אוניון בורגר, מבשרת ציון';
 const reply = process.argv[3] || '';
 mkdirSync('test-output', { recursive: true });
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');

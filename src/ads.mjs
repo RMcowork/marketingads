@@ -73,7 +73,10 @@ export function publicJob(job) {
     id: job.id,
     status: job.status, // working | draft | needs_input | failed
     request: job.request,
-    replies: job.replies ?? [],
+    // The owner's own words: the instruction the "New picture" box adds for the agent is shown as "[new picture]".
+    replies: (job.replies ?? []).map((r) => (String(r.text).includes(REDRAW_TEXT)
+      ? { ...r, text: [String(r.text).replace(REDRAW_TEXT, '').trim(), '[new picture]'].filter(Boolean).join(' ') }
+      : r)),
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
     agentText: job.agentText ?? '',

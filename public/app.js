@@ -169,7 +169,13 @@ function renderDraft(job) {
 
 function render(job) {
   show($('job'), true);
-  $('request-echo').textContent = [job.request, ...job.replies.map((r) => `→ ${r.text}`)].join('\n');
+  // One line per message, each with its own direction, so a Hebrew request and an English reply both read correctly.
+  $('request-echo').replaceChildren(...[job.request, ...job.replies.map((r) => `→ ${r.text}`)].map((t) => {
+    const line = document.createElement('div');
+    line.dir = 'auto';
+    line.textContent = t;
+    return line;
+  }));
   renderStatus(job);
   const question = job.status === 'needs_input' ? job.agentText : '';
   $('question').textContent = question;
