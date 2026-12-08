@@ -29,7 +29,7 @@ Three rules for whoever fills it in:
 
 ## Filled example
 
-The branch, hours and prices are placeholder data for MeatLocker until the owner supplies the real ones.
+The branch and hours are MeatLocker's (from `prompts/facts.md`); the prices are placeholders until the owner confirms them. The real `<facts>` block also lists each burger's ingredients.
 
 ```text
 <brand_sheet>
@@ -38,8 +38,8 @@ The branch, hours and prices are placeholder data for MeatLocker until the owner
 
 <facts>
 Today: Wednesday 2026-11-11. Time zone: Asia/Jerusalem.
-Branch: Tel Aviv
-Opening hours: Sunday to Thursday 12:00-23:00, Friday 12:00-17:00, Saturday 19:00-23:00.
+Branch: Mevaseret Zion (מבשרת ציון). One branch. The street address is not given, so an ad names the town only.
+Opening hours: Sunday to Thursday 12:00-24:00, Friday 12:00-16:00. Saturday hours are not given: an ad must not state them.
 Products and prices: Mushroom Burger ₪56, Double Cheeseburger ₪62, Smash Onion Burger ₪54, Fries ₪18, Milkshake ₪24, Soft drink ₪12.
 </facts>
 

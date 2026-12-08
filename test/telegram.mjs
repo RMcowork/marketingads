@@ -140,12 +140,22 @@ try {
   say(OWNER, `/new ${REQUEST}`);
   check('"/new" starts a separate ad', await waitFor(() => photos().length === before + 2 && adFiles().length === 3), `${adFiles().length} ads`);
 
+  // "ok" in answer to a question from the agent is an answer, not an approval of a draft
+  const approvedBefore = mine().filter((s) => /נשמר/.test(s.text)).length;
+  const questionsBefore = mine().filter((s) => s.text === 'על איזה בורגר המודעה?').length;
+  say(OWNER, '[NOBRIEF] שאלה');
+  check('the agent asks a question about the open ad', await waitFor(() => mine().filter((s) => s.text === 'על איזה בורגר המודעה?').length === questionsBefore + 1));
+  const sentBefore = mine().length;
+  say(OWNER, 'ok');
+  check('"ok" to a question goes to the agent and a draft comes back', await waitFor(() => mine().slice(sentBefore).some((s) => s.text.includes('#MeatLocker'))));
+  check('"ok" to a question is not taken as an approval', mine().filter((s) => /נשמר/.test(s.text)).length === approvedBefore);
+
   // Things that are not text, and an English owner
   say(OWNER, null);
   check('a message with no text gets a short answer, in the open ad\'s language', await waitFor(() => mine().some((s) => s.text === 'שלחו הודעת טקסט.')));
   say(OWNER, 'stop');
   check('"stop" closes the open ad', await waitFor(() => mine().some((s) => /^נסגר/.test(s.text))));
-  say(OWNER, '/new Ad for Friday: Double Cheeseburger, 2 for ₪100, Tel Aviv');
+  say(OWNER, '/new Ad for Friday: Double Cheeseburger, 2 for ₪100, Mevaseret Zion');
   check('an English message gets an English acknowledgement', await waitFor(() => mine().some((s) => s.text === 'Got it. Working on it, about a minute.')));
 
   check('the bot token never appears in the server log', !log.includes('TESTTOKEN'));

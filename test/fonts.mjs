@@ -38,6 +38,7 @@ check('Arabic is detected', detectLang(TEXT.ar) === 'ar');
 check('Hebrew with an English burger name stays Hebrew', detectLang('Double Cheeseburger ב-₪62') === 'he');
 check('Arabic with a price stays Arabic', detectLang('برجر سماش ₪54') === 'ar');
 
+delete process.env.AD_FONT; // a value from a local .env would force one font and break the per-ad choice tested here
 check('the same seed always gets the same font', pickFont('he', { seed: 'ad_x_1' }).key === pickFont('he', { seed: 'ad_x_1' }).key);
 for (const lang of ['he', 'en', 'ar']) {
   const seen = new Set(Array.from({ length: 60 }, (_, i) => pickFont(lang, { seed: `ad_${i}` }).key));
@@ -46,6 +47,15 @@ for (const lang of ['he', 'en', 'ar']) {
 check('a font key forces that font', pickFont('en', { seed: 'a', font: 'anton' }).key === 'anton');
 check('a key from another language is ignored', FONTS.ar.some((f) => f.key === pickFont('ar', { seed: 'a', font: 'anton' }).key));
 check('"auto" leaves the choice to the seed', pickFont('he', { seed: 'z', font: 'auto' }).key === pickFont('he', { seed: 'z' }).key);
+
+// AD_FONT forces one font for every ad, also through the overlay, which passes font as '' when none is forced.
+const savedAdFont = process.env.AD_FONT;
+process.env.AD_FONT = 'anton';
+const forcedKeys = new Set(Array.from({ length: 12 }, (_, i) => renderHeadline('Double Cheese Friday', { maxWidth: 800, maxHeight: 200, seed: `s${i}`, font: '' }).font));
+check('AD_FONT forces the font when the caller passes font ""', forcedKeys.size === 1 && forcedKeys.has('anton'), [...forcedKeys].join(', '));
+check('a font passed by the caller (a revision) still wins over AD_FONT', pickFont('en', { seed: 'a', font: 'poppins' }).key === 'poppins');
+check('AD_FONT for another language leaves the choice to the seed', pickFont('he', { seed: 'z' }).key === pickFont('he', { seed: 'z', font: 'auto' }).key);
+if (savedAdFont === undefined) delete process.env.AD_FONT; else process.env.AD_FONT = savedAdFont;
 
 // ---------- drawing ----------
 for (const lang of ['he', 'en', 'ar']) {
@@ -80,7 +90,7 @@ const mixed = renderHeadline('Double ב-₪62', { maxWidth: 900, maxHeight: 160,
 check('Anton with Hebrew and a shekel sign falls back and still draws every letter', (mixed.svg.toString().match(/<path/g) ?? []).length >= 10, `${(mixed.svg.toString().match(/<path/g) ?? []).length} glyphs`);
 
 // Long headlines wrap to two even lines, never one word alone on the second line.
-const long = renderHeadline('בייקון פריך. גבינה נמסה. עכשיו במבשרת ציון', { maxWidth: 520, maxHeight: 200, maxLines: 2, font: 'rubik' });
+const long = renderHeadline('בצל מקורמל. גבינה נמסה. עכשיו במבשרת ציון', { maxWidth: 520, maxHeight: 200, maxLines: 2, font: 'rubik' });
 const rows = new Set([...long.svg.toString().matchAll(/translate\([\d.]+ ([\d.]+)\)/g)].map((m) => Math.round(Number(m[1]))));
 check('a long headline wraps to two lines', rows.size === 2, `${rows.size} lines, ${long.width}x${long.height}`);
 check('the wrapped headline fits its box', long.width <= 521 && long.height <= 200);
