@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { config, ROOT } from './env.mjs';
 import { info, warn, redact } from './log.mjs';
 import { composeCaption } from './brief.mjs';
-import { composePrompt, draw } from './image.mjs';
+import { composePrompt, draw, checkImageKey } from './image.mjs';
 import { brandImage } from './overlay.mjs';
 import { reviewEnabled, reviewOffReason, reviewBrief, reviewMessage, formatProblems } from './review.mjs';
 
@@ -138,6 +138,7 @@ export function createJob(request) {
   saveJob(job);
   info(`${id}: new ad: ${text.replace(/\s+/g, ' ').slice(0, 100)}`);
   run(job, async () => {
+    await needImageKey(job); // a new ad always ends in a picture: stop now if it cannot be drawn
     job.sessionId = await driver.createSession({ title: `Ad: ${text.slice(0, 60)}`, metadata: { job: id } });
     saveJob(job);
     info(`${id}: session ${job.sessionId} ${driver.consoleUrl(job.sessionId)}`);
@@ -160,8 +161,25 @@ export function replyToJob(id, text, { redraw = false } = {}) {
   info(`${id}: revision: ${message.replace(/\s+/g, ' ').slice(0, 100)}`);
   // Facts the owner states in a reply count as facts for the validator, like the original request.
   const ctx = { brandSheet: brandSheet(), facts: facts(), request: [job.request, ...job.replies.map((r) => r.text)].join('\n') };
-  run(job, () => agentTurn(job, replyMessage(message), ctx, false, redraw));
+  run(job, async () => {
+    // A copy-only change needs no picture and goes ahead. "New picture", or an ad that has none yet, needs one.
+    if (redraw || !job.images?.length) await needImageKey(job);
+    return agentTurn(job, replyMessage(message), ctx, false, redraw);
+  });
   return publicJob(job);
+}
+
+/**
+ * Stops a run before anything is paid for when the picture key is missing or refused (checkImageKey in image.mjs).
+ * When the check cannot tell (the network, a provider hiccup), the run goes ahead and the draw has the last word.
+ */
+async function needImageKey(job) {
+  const k = await checkImageKey();
+  if (k.ok === false) {
+    const name = config.imageProvider === 'gemini' ? 'GEMINI_API_KEY' : 'OPENAI_API_KEY';
+    throw new Error(`No picture can be drawn, so the agent was not started and nothing was spent. Put a working key in ${name} and restart the service. Details: ${k.reason}.`);
+  }
+  if (k.ok === null) warn(`${job.id}: picture key not checked, going ahead: ${k.reason}`);
 }
 
 /** The owner said "ok": remember it on the job. Nothing is posted anywhere. */

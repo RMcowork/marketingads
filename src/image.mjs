@@ -28,7 +28,7 @@ export function composePrompt(image) {
 }
 
 async function drawOpenAI(prompt, aspect) {
-  const res = await fetch('https://api.openai.com/v1/images/generations', {
+  const res = await fetch(`${config.openaiApiBase}/v1/images/generations`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model: config.imageModel, prompt, size: OPENAI_SIZES[aspect] ?? OPENAI_SIZES.square, quality: config.imageQuality, output_format: 'jpeg', n: 1 }),
@@ -43,7 +43,7 @@ async function drawOpenAI(prompt, aspect) {
 
 async function drawGemini(prompt, aspect) {
   // Port of the Nano Banana adapter in prompts/image-prompt.md. Less tested than the OpenAI adapter.
-  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+  const res = await fetch(`${config.geminiApiBase}/v1beta/interactions`, {
     method: 'POST',
     headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY ?? '', 'content-type': 'application/json' },
     body: JSON.stringify({ model: config.imageModel, input: prompt, response_format: { type: 'image', mime_type: 'image/jpeg', aspect_ratio: GEMINI_RATIOS[aspect] ?? '1:1', image_size: '1K' } }),
@@ -54,6 +54,47 @@ async function drawGemini(prompt, aspect) {
   const b64 = json.output_image?.data;
   if (!b64) throw new Error('gemini images: no output_image.data in response');
   return { bytes: Buffer.from(b64, 'base64'), usage: null };
+}
+
+// ---------- is the picture key alive? ----------
+// A picture is drawn last, after the agent session and the review have been paid for. An expired or revoked key
+// would only show up then. So the key is checked first, with a call that costs nothing: listing the models.
+const KEY_OK_MS = 10 * 60_000; // an accepted key is not asked about again for 10 minutes
+let keyOkUntil = 0;
+
+/**
+ * Asks the picture provider whether it accepts the key. Free: OpenAI GET /v1/models, Gemini GET /v1beta/models.
+ * @returns {Promise<{ ok: true|false|null, reason: string }>}
+ *   true: accepted (or a provider with no key, such as mock). false: missing or refused, so no picture can be drawn.
+ *   null: could not tell (no network, a timeout, a server error, a key that may not list models): go ahead.
+ */
+export async function checkImageKey({ force = false } = {}) {
+  const provider = config.imageProvider;
+  if (provider !== 'openai' && provider !== 'gemini') return { ok: true, reason: '' };
+  if (!force && Date.now() < keyOkUntil) return { ok: true, reason: '' };
+  const name = provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
+  const key = process.env[name];
+  if (!key) return { ok: false, reason: `${name} is not set` };
+  let res, json;
+  try {
+    res = provider === 'openai'
+      ? await fetch(`${config.openaiApiBase}/v1/models`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) })
+      : await fetch(`${config.geminiApiBase}/v1beta/models?pageSize=1`, { headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(8000) });
+    json = await res.json().catch(() => ({}));
+  } catch (e) {
+    return { ok: null, reason: `could not reach ${provider} to check ${name}: ${e?.message ?? e}` };
+  }
+  if (res.ok) { keyOkUntil = Date.now() + KEY_OK_MS; return { ok: true, reason: '' }; }
+  keyOkUntil = 0;
+  const err = json?.error ?? {};
+  const detail = [typeof err.code === 'string' ? err.code : err.status, err.message].filter(Boolean).join(': ').replace(/\s+/g, ' ').slice(0, 120);
+  const said = `${res.status}${detail ? ` ${detail}` : ''}`;
+  // Refused means the key itself is bad: wrong, expired or revoked. A restricted OpenAI key that may draw but not
+  // list models also gets a 401 ("insufficient permissions"); that one is not refused, the draw decides.
+  const refused = provider === 'openai'
+    ? res.status === 401 && !/insufficient permissions|missing scope/i.test(String(err.message ?? ''))
+    : /API_KEY_INVALID|API_KEY_EXPIRED|API key (not valid|expired)/i.test(JSON.stringify(json));
+  return refused ? { ok: false, reason: `${provider} refused ${name} (${said})` } : { ok: null, reason: `${provider} answered the key check with ${said}` };
 }
 
 // A 1x1 white JPEG, for tests.
