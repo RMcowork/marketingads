@@ -161,6 +161,10 @@ The cloud needs the same settings as your `.env`: at least `APP_PASSWORD`, `ANTH
 
 ### 4.1 Railway (easiest)
 
+**For MeatLocker, follow [RAILWAY-DEPLOY.md](RAILWAY-DEPLOY.md).** It gives every step, in order. Two helpers do the
+fiddly parts: `npm run deploy:check` checks your settings and keys before you deploy (free, prints no secret), and
+`npm run --silent deploy:vars | pbcopy` copies the variables for the Raw Editor without showing them.
+
 1. https://railway.com → **New Project** → **Deploy from GitHub repo** → pick your repo. Railway builds the
    `Dockerfile`. The settings in `railway.json` include the health check on `/health`.
 2. Open the service → **Variables** → **Raw Editor** → paste your variables → **Update variables**.
