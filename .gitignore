@@ -10,3 +10,7 @@ test-output/
 .DS_Store
 # claude-lock.json is NOT ignored on purpose: after `npm run agents:apply`, commit it. It holds your agent and
 # environment IDs (not secrets), and the server in the cloud reads them from it.
+# The client's burger photos (reference pictures for the image model) stay out of git, because this repository is
+# public. Only the list of which photo is which burger is committed. See assets/references/references.json.
+assets/references/*
+!assets/references/references.json

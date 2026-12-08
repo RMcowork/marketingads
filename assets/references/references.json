@@ -1,0 +1,8 @@
+{
+  "about": "Real photos of the menu burgers, sent to the image model as references so a picture shows the real burger. The photos themselves are not in git (the repository is public): copy them into this folder, or set AD_REFERENCE_DIR. A burger is used only while its name is in prompts/facts.md. The client's fourth photo shows a burger with bacon, which is not on the menu: it is deliberately not listed here.",
+  "burgers": [
+    { "name": "Mushroom Burger", "file": "mushroom-burger.jpg", "match": ["mushroom burger", "mushroom"] },
+    { "name": "Double Cheeseburger", "file": "double-cheeseburger.jpg", "match": ["double cheeseburger", "double cheese burger", "double cheese"] },
+    { "name": "Smash Onion Burger", "file": "smash-onion-burger.jpg", "match": ["smash onion", "smashed onion", "smash burger"] }
+  ]
+}

@@ -22,7 +22,7 @@ import { config, checkConfig, ROOT } from './env.mjs';
 import { info, warn } from './log.mjs';
 import { createJob, replyToJob, loadJob, listJobs, publicJob, imagePath, validId, usageToday, brandName, UserError } from './ads.mjs';
 import { reviewEnabled, reviewOffReason } from './review.mjs';
-import { checkImageKey } from './image.mjs';
+import { checkImageKey, referenceStatus } from './image.mjs';
 import { clientKey, createThrottle, isHttps, isPlainHttp } from './security.mjs';
 
 const STATIC = {
@@ -194,5 +194,11 @@ if (isMain) {
     else if (k.ok === null) warn(`[config] the picture key could not be checked: ${k.reason}`);
     else if (config.imageProvider === 'openai' || config.imageProvider === 'gemini') info(`picture key accepted by ${config.imageProvider}`);
   });
+  // The real burger photos sent with each picture (assets/references/). They are not in git, so say which are here.
+  if (config.imageProvider === 'openai' && config.referencePhotos) {
+    const { found, missing } = referenceStatus();
+    if (found.length) info(`reference photos: ${found.map((b) => b.name).join(', ')}`);
+    if (missing.length) warn(`[config] no reference photo for ${missing.map((b) => `${b.name} (${b.file})`).join(', ')} in ${config.referenceDir}: pictures of ${missing.length === 1 ? 'it' : 'them'} are drawn from the description only.`);
+  }
   if (config.telegramToken) (await import('./telegram.mjs')).startTelegram();
 }

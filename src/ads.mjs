@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { config, ROOT } from './env.mjs';
 import { info, warn, redact } from './log.mjs';
 import { composeCaption } from './brief.mjs';
-import { composePrompt, draw, checkImageKey } from './image.mjs';
+import { composePrompt, draw, checkImageKey, pickReferences } from './image.mjs';
 import { brandImage } from './overlay.mjs';
 import { reviewEnabled, reviewOffReason, reviewBrief, reviewMessage, formatProblems } from './review.mjs';
 
@@ -286,9 +286,15 @@ async function agentTurn(job, message, ctx, first, forceRedraw = false) {
   }
 
   if (first || forceRedraw || turn.brief.redraw_image === true || !job.images.length) {
-    const prompt = composePrompt(turn.brief.image);
+    // The real photo of the burger this picture shows, when there is one (assets/references/).
+    const refs = pickReferences(turn.brief, ctx.facts);
+    const plainPrompt = composePrompt(turn.brief.image);
+    const photoPrompt = refs.length ? composePrompt(turn.brief.image, refs) : plainPrompt;
     const t1 = Date.now();
-    const { bytes, usage: imageUsage } = await draw(prompt, turn.brief.image.aspect);
+    const drawn = await draw(photoPrompt, turn.brief.image.aspect, { references: refs, fallbackPrompt: plainPrompt });
+    const { bytes, usage: imageUsage } = drawn;
+    const references = drawn.references ?? []; // empty when there was no photo, or OpenAI would not take it
+    const prompt = references.length ? photoPrompt : plainPrompt;
     const drawMs = Date.now() - t1;
     const n = job.images.length + 1;
     const headline = turn.brief.copy.headline;
@@ -298,8 +304,8 @@ async function agentTurn(job, message, ctx, first, forceRedraw = false) {
     // The picture as drawn is kept next to the branded one, so a new headline can be put on it without drawing again.
     let rawFile = null;
     if (branded.branded) { rawFile = `${job.id}_${n}_raw.jpg`; writeFileSync(join(ADS_DIR, rawFile), bytes); }
-    job.images.push({ file, rawFile, headline: branded.branded ? headline : null, font: branded.font, aspect: turn.brief.image.aspect, prompt, bytes: branded.bytes.length, drawMs, usage: imageUsage ?? null });
-    info(`${job.id}: picture ${job.images.length} drawn (${branded.bytes.length} bytes, ${drawMs} ms${branded.branded ? ', logo and headline added' : ''})`);
+    job.images.push({ file, rawFile, headline: branded.branded ? headline : null, font: branded.font, aspect: turn.brief.image.aspect, prompt, references, ...(drawn.referenceError ? { referenceError: drawn.referenceError } : {}), bytes: branded.bytes.length, drawMs, usage: imageUsage ?? null });
+    info(`${job.id}: picture ${job.images.length} drawn (${branded.bytes.length} bytes, ${drawMs} ms${references.length ? `, from the photo of the ${references.join(' and the ')}` : ''}${branded.branded ? ', logo and headline added' : ''})`);
   } else {
     // A copy-only change: if the headline changed, the one on the picture is out of date. Put the new one on the raw picture.
     const last = job.images.at(-1);

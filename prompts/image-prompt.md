@@ -66,6 +66,20 @@ numbers, logos or watermarks. Do not include: {{ avoid, joined with commas }}.
 
 Image models still make mistakes with exact text, and more often in Hebrew. The default in this pipeline is no text in the picture. The caption carries the words.
 
+### Reference photos (OpenAI only)
+
+Words alone make the model draw *a* burger, not *this restaurant's* burger. So when the ad shows a burger that has a real photo (listed in `assets/references/references.json`, the files in `assets/references/` or `AD_REFERENCE_DIR`), the code picks it: the burger the scene names, or else the one in `facts_used` or the headline, two at most for a two-burger shot, and only while the burger is on the menu in `facts.md`. The photo goes to OpenAI's edits endpoint with the prompt, and one more line goes between the scene and the format layer:
+
+```text
+The attached photo shows the real {{ burger }} from this restaurant. Draw exactly
+this burger: the same bun, patty, cheese, sauce and toppings, stacked in the same
+order and in the same amounts. Take only the burger from the photo: its pale grey
+background, its flat light and its camera angle are not used. The setting, the
+light and the angle are the ones described above.
+```
+
+So the photo decides **what** is drawn, and the brand and scene layers decide **how it looks**. If OpenAI will not take the photo, the picture is drawn from the plain prompt instead, and the job file says so (`references: []`, `referenceError`). No photo for a burger, or `AD_REFERENCE_PHOTOS=off`, means the plain prompt, as before.
+
 ## One brief, two providers
 
 `aspect` is your word. Each adapter translates it into the provider's own setting.

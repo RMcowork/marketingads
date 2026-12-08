@@ -31,11 +31,16 @@ if (!turn.brief) { console.log('no brief accepted; stopping'); process.exit(1); 
 
 console.log('\n--- brief ---'); console.log(JSON.stringify(turn.brief, null, 2));
 console.log('\n--- caption ---'); console.log(composeCaption(turn.brief));
-const prompt = composePrompt(turn.brief.image);
+// The real photo of the burger, as the service sends it (assets/references/, OpenAI only).
+const { pickReferences } = await import('../src/image.mjs');
+const refs = pickReferences(turn.brief, ctx.facts);
+const prompt = composePrompt(turn.brief.image, refs);
+console.log('\n--- reference photos ---'); console.log(refs.length ? refs.map((r) => `${r.name}: ${r.path}`).join('\n') : 'none');
 console.log('\n--- image prompt ---'); console.log(prompt);
 
 const t1 = Date.now();
-const { bytes, usage } = await draw(prompt, turn.brief.image.aspect);
+const { bytes, usage, references, referenceError } = await draw(prompt, turn.brief.image.aspect, { references: refs, fallbackPrompt: composePrompt(turn.brief.image) });
+if (refs.length) console.log(references.length ? `drawn from the photo of the ${references.join(' and the ')}` : `the photos were NOT used: ${referenceError}`);
 const file = `test-output/ad-${stamp}.jpg`;
 writeFileSync(file, bytes);
 writeFileSync(`test-output/ad-${stamp}.json`, JSON.stringify({ request, sessionId, turn, prompt, imageUsage: usage }, null, 2));
