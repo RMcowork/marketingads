@@ -51,6 +51,9 @@ export const config = {
   imageProvider: process.env.IMAGE_PROVIDER || 'openai', // openai | gemini | mock (tests)
   imageModel: process.env.IMAGE_MODEL || (process.env.IMAGE_PROVIDER === 'gemini' ? 'gemini-nano-banana-2.1' : 'gpt-image-2.6-sunburst'),
   imageQuality: process.env.IMAGE_QUALITY || 'medium',
+  // Where the picture providers are reached. Change only for a proxy or a local fake in tests: the key goes with every call.
+  openaiApiBase: (process.env.OPENAI_API_BASE || 'https://api.openai.com').replace(/\/+$/, ''),
+  geminiApiBase: (process.env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, ''),
   // Logo and headline added to every picture (src/overlay.mjs). AD_OVERLAY=off keeps pictures as drawn.
   overlay: String(process.env.AD_OVERLAY || 'on').toLowerCase() !== 'off',
   // Telegram front door (src/telegram.mjs). Off when there is no token. TELEGRAM is accepted as an older name.
@@ -85,6 +88,9 @@ export function checkConfig() {
   }
   if (config.telegramToken && !/^https:\/\//.test(config.telegramApiBase) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(config.telegramApiBase)) {
     fatal.push('TELEGRAM_API_BASE must be https (the bot token is sent in every request).');
+  }
+  for (const [name, base] of [['OPENAI_API_BASE', config.openaiApiBase], ['GEMINI_API_BASE', config.geminiApiBase]]) {
+    if (!/^https:\/\//.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base)) fatal.push(`${name} must be https (the picture key is sent in every request).`);
   }
   if (config.adAgentDriver === 'managed' && !process.env.ANTHROPIC_API_KEY) warnings.push('ANTHROPIC_API_KEY is not set: the research agent cannot run.');
   if (config.imageProvider === 'openai' && !process.env.OPENAI_API_KEY) warnings.push('OPENAI_API_KEY is not set: pictures cannot be drawn.');

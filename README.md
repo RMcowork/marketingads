@@ -362,6 +362,7 @@ npm run test:ad-live   # one real ad: an agent session with web research, plus a
 | "the agent is not created yet" | No `claude-lock.json` and no IDs | `npm run agents:apply` and commit the lock file, or set `AD_AGENT_ID` / `AD_ENVIRONMENT_ID` |
 | `401` or `authentication_error` from Anthropic | Wrong, expired or missing `ANTHROPIC_API_KEY` | Check the key and the account's credit |
 | `This API key is not scoped to a workspace` | The Anthropic key was created without a workspace | Create a new key and select a workspace (see "Get your API keys") |
+| `[config] openai refused OPENAI_API_KEY` at start-up, or an ad that fails at once with "No picture can be drawn" | The picture key is wrong, expired or revoked. The ad stops before the agent runs, so nothing is spent | Create a new key, put it in `.env` or the cloud variables, and restart |
 | `openai images 401` / `429` | Wrong OpenAI key, or no credit or quota left | Check the key, billing and limits in the OpenAI dashboard |
 | `openai images …` mentioning organization verification | The OpenAI organization is not verified | https://platform.openai.com/settings/organization/general → Verify Organization |
 | `gemini images …` about the key, quota or billing | Wrong Gemini key, or billing not set up | Check the key, and **Set up billing** in AI Studio |

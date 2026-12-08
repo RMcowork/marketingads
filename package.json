@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node src/server.mjs",
-    "test": "node test/brief.mjs && node test/fonts.mjs && node test/review.mjs && node test/security.mjs && node test/server.mjs && node test/telegram.mjs && node test/overlay.mjs",
+    "test": "node test/brief.mjs && node test/fonts.mjs && node test/review.mjs && node test/security.mjs && node test/server.mjs && node test/telegram.mjs && node test/overlay.mjs && node test/imagekey.mjs",
     "test:review": "node test/review.mjs",
     "test:security": "node test/security.mjs",
     "audit": "npm audit --omit=dev && npm audit signatures",
@@ -18,6 +18,7 @@
     "test:server": "node test/server.mjs",
     "test:telegram": "node test/telegram.mjs",
     "test:overlay": "node test/overlay.mjs",
+    "test:imagekey": "node test/imagekey.mjs",
     "test:ad-live": "node test/ad-live.mjs",
     "agents:plan": "node scripts/agents.mjs plan",
     "agents:apply": "node scripts/agents.mjs apply",

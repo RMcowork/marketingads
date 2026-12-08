@@ -22,6 +22,7 @@ import { config, checkConfig, ROOT } from './env.mjs';
 import { info, warn } from './log.mjs';
 import { createJob, replyToJob, loadJob, listJobs, publicJob, imagePath, validId, usageToday, brandName, UserError } from './ads.mjs';
 import { reviewEnabled, reviewOffReason } from './review.mjs';
+import { checkImageKey } from './image.mjs';
 import { clientKey, createThrottle, isHttps, isPlainHttp } from './security.mjs';
 
 const STATIC = {
@@ -185,6 +186,13 @@ if (isMain) {
   if (config.production && !config.trustProxy) warn('[config] AD_TRUST_PROXY is off in production: the login lockout sees every visitor as the proxy, and plain http is not refused. Turn it on when a proxy sits in front.');
   createApp().listen(config.port, () => {
     info(`ad agents listening on http://localhost:${config.port}  (data: ${config.dataDir}, images: ${config.imageProvider})`);
+  });
+  // Is the picture key alive? Checked now, for free, so a dead key shows in the log at start-up and not after an
+  // agent run has been paid for. Only a warning: the service still starts, and every new ad stops early until it is fixed.
+  checkImageKey({ force: true }).then((k) => {
+    if (k.ok === false) warn(`[config] ${k.reason}. No picture can be drawn, so every new ad will stop before the agent runs. Replace the key and restart.`);
+    else if (k.ok === null) warn(`[config] the picture key could not be checked: ${k.reason}`);
+    else if (config.imageProvider === 'openai' || config.imageProvider === 'gemini') info(`picture key accepted by ${config.imageProvider}`);
   });
   if (config.telegramToken) (await import('./telegram.mjs')).startTelegram();
 }

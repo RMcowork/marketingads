@@ -57,6 +57,23 @@ The agent writes only the scene, so the style cannot drift from ad to ad. `promp
 layers. OpenAI is the tested adapter, and the Gemini one is a port. `IMAGE_PROVIDER=mock` returns a 1×1 JPEG for
 tests.
 
+### 2.4a The picture key is checked before anything is paid for
+The picture is drawn last, after the agent session (about $0.30) and the review. An expired or revoked key used to
+show up only then. So `checkImageKey()` in `src/image.mjs` asks the provider first, with a call that costs nothing
+(OpenAI `GET /v1/models`, Gemini `GET /v1beta/models`):
+- at start-up, and a refused key is logged as a `[config]` warning. The service still starts, and `/health` stays
+  up, so the platform does not restart it in a loop;
+- before a new ad, and before a revision that needs a picture ("New picture", or an ad with none yet). A refused key
+  fails the job at once, before the agent session is created, and the owner is told which key to replace. A
+  copy-only change needs no picture and goes ahead.
+
+Only a key the provider clearly refuses stops an ad. No answer, a timeout, a server error, a quota answer, or a
+restricted OpenAI key that may draw but not list models count as "could not tell": the ad goes ahead and the draw has
+the last word. An accepted key is not checked again for 10 minutes. The check does not see missing credit or an
+unverified organization, which OpenAI reports only when drawing. `OPENAI_API_BASE` and `GEMINI_API_BASE` exist for
+proxies and for the offline test (`test/imagekey.mjs`). The server refuses anything but https there, because the key
+goes with every call.
+
 ### 2.5 Background jobs, polling, files
 An agent turn takes about a minute, longer than some proxies keep a request open. So `POST` answers 202 at once, the
 work runs in the background, and the page polls. Jobs are JSON files with the pictures next to them. That means no
@@ -117,6 +134,7 @@ drawn: an ad is never lost because of the overlay.
 npm test                # test/brief.mjs (the validator, caption and prompt) + test/server.mjs (the whole service)
 npm run test:overlay    # the logo and headline overlay, alone and through the server (free)
 npm run test:telegram   # the bot against a fake Telegram API, a fake agent and a mock image model (free)
+npm run test:imagekey   # the picture-key check against a fake OpenAI and Gemini, alone and through the server (free)
 npm run test:ad-live    # one REAL ad without the web server (~$0.30); pass a request and an optional reply as arguments
 ```
 
